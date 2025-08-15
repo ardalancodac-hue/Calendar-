@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>تقویم مطالعه و تکالیف — نسخه بهینه</title>
+  <link rel="shortcut icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>📚</text></svg>">
+  <style>
+    :root {
+      --bg: #f7f7f9;
+      --card: #fff;
+      --accent: #1976d2;
+      --new: #c8e6c9;
+      --review: #bbdefb;
+      --task: #ffe0b2;
+      --text: #222;
+      --success: #4caf50;
+      --error: #e53935;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Vazirmatn", "Tahoma", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 18px;
+    }
+    h1 { text-align: center; margin: 6px 0 14px; font-size: 22px; }
+    .container { max-width: 980px; margin: 0 auto; }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 14px;
+      box-shadow: 0 6px 18px rgba(20,20,40,0.06);
+    }
+
+    /* form */
+    .form { width: 100%; max-width: 520px; margin: 0 auto 18px; }
+    label { display: block; font-weight: 700; margin-top: 8px; font-size: 13px; }
+    input[type="text"], input[type="number"], textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d7d7d7;
+      border-radius: 8px;
+      margin-top: 6px;
+      font-size: 14px;
+      background: #fff;
+      resize: vertical;
+    }
+    input[type="number"] { max-width: 150px; }
+    textarea { min-height: 70px; }
+    .row { display: flex; gap: 8px; align-items: center; margin-top: 10px; justify-content: center; flex-wrap: wrap; }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    button.primary:disabled { background: #aaa; cursor: not-allowed; }
+    button.secondary {
+      background: #eee;
+      border: none;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    /* toast notification */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--success);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      z-index: 1000;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .toast.error { background: var(--error); }
+    .toast.show { opacity: 1; }
+
+    /* month nav */
+    .month-nav { display: flex; gap: 12px; align-items: center; justify-content: center; margin: 12px 0; }
+    .month-title { font-size: 16px; font-weight: 800; }
+
+    /* calendar */
+    .calendar-wrap { overflow-x: auto; padding: 6px; }
+    table.calendar {
+      border-collapse: collapse;
+      width: 100%;
+      max-width: 880px;
+      margin: 0 auto;
+      table-layout: fixed;
+    }
+    table.calendar th, table.calendar td {
+      border: 1px solid #e6e6e6;
+      padding: 6px;
+      vertical-align: top;
+      min-width: 96px;
+      height: 110px;
+      position: relative;
+      background: #fff;
+    }
+    table.calendar th {
+      background: #fafafa;
+      font-weight: 700;
+      padding-top: 10px;
+      height: 38px;
+    }
+    .day-num { position: absolute; top: 6px; left: 8px; font-weight: 700; font-size: 13px; color: #333; }
+    .cell-content {
+      margin-top: 28px;
+      font-size: 12px;
+      text-align: right;
+      overflow: hidden;
+      height: 76px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-left: 6px;
+      padding-right: 6px;
+    }
+
+    /* event badges */
+    .evt {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: rgba(0,0,0,0.03);
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      direction: rtl;
+    }
+    .evt small {
+      display: inline-block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: calc(100% - 20px);
+    }
+    .evt .ico { width: 18px; flex: 0 0 18px; text-align: center; font-size: 14px; }
+
+    /* colors */
+    .has-new { background: linear-gradient(180deg, rgba(200,230,201,0.5), transparent); }
+    .has-review { background: linear-gradient(180deg, rgba(187,222,251,0.45), transparent); }
+    .has-task { background: linear-gradient(180deg, rgba(255,224,178,0.45), transparent); }
+
+    /* today highlight */
+    .today { box-shadow: inset 0 0 0 2px #ffd54f; }
+
+    /* modal */
+    .modal-back {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 16px;
+    }
+    .modal {
+      background: #fff;
+      width: 100%;
+      max-width: 560px;
+      border-radius: 10px;
+      padding: 14px;
+      max-height: 85vh;
+      overflow: auto;
+    }
+    .modal h3 { margin: 0 0 8px; }
+    .list-item {
+      padding: 8px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      background: #f7f7f9;
+    }
+    .list-item .ico { font-size: 18px; width: 26px; text-align: center; }
+    .list-item .text { flex: 1; text-align: right; word-break: break-word; }
+    .list-item button {
+      background: #e53935;
+      color: #fff;
+      border: none;
+      padding: 6px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    /* small screens */
+    @media (max-width: 600px) {
+      table.calendar th, table.calendar td { min-width: 86px; height: 110px; }
+      .cell-content { height: 72px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📅 برنامه مطالعه و تکالیف</h1>
+
+    <div class="card form">
+      <label for="dateInput">تاریخ شمسی (YYYY/MM/DD):</label>
+      <input id="dateInput" type="text" placeholder="مثلاً 1404/05/18" />
+
+      <label for="lessonsInput">درس‌ها (هر خط یک درس):</label>
+      <textarea id="lessonsInput" placeholder="مثال: فصل ۱ — فیزیک"></textarea>
+
+      <label for="tasksInput">تکالیف (هر خط یک تکلیف):</label>
+      <textarea id="tasksInput" placeholder="مثال: حل تمرین صفحه 12"></textarea>
+
+      <label for="taskDeadline">مهلت انجام تکالیف (تعداد روز):</label>
+      <input id="taskDeadline" type="number" min="0" max="30" placeholder="مثلاً 3 (فقط برای روز واردشده: 0)" />
+
+      <div class="row" style="justify-content:center; margin-top:12px;">
+        <button class="primary" id="saveBtn" aria-label="ثبت و ذخیره اطلاعات">ثبت و ذخیره</button>
+        <button class="secondary" id="clearBtn" title="پاک کردن همه داده‌ها" aria-label="پاک کردن همه داده‌ها">پاک کردن داده‌ها</button>
+      </div>
+    </div>
+
+    <div class="month-nav">
+      <button class="secondary" id="prevMonth" aria-label="ماه قبل">⬅️ ماه قبل</button>
+      <div class="month-title" id="monthTitle">—</div>
+      <button class="secondary" id="nextMonth" aria-label="ماه بعد">ماه بعد ➡️</button>
+      <button class="secondary" id="goToday" aria-label="برو به امروز">امروز</button>
+    </div>
+
+    <div class="card calendar-wrap" style="margin-top:8px;">
+      <div id="calendar"></div>
+    </div>
+  </div>
+
+  <!-- modal -->
+  <div class="modal-back" id="modalBack">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <h3 id="modalDate">جزئیات</h3>
+        <button id="closeModal" class="secondary" aria-label="بستن مودال">بستن</button>
+      </div>
+      <div id="modalContent" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <!-- toast -->
+  <div id="toast" class="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jalaali-js/dist/jalaali.min.js"></script>
+  <script>
+    const STORAGE_KEY = "studyEvents_v3";
+    let events = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    let currentJy, currentJm;
+
+    // Helper functions
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function makeKey(jy, jm, jd) { return `${jy}/${pad2(jm)}/${pad2(jd)}`; }
+    function escapeHtml(s) { return String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'); }
+
+    // Toast notification
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = `toast ${isError ? 'error' : ''} show`;
+      setTimeout(() => { toast.className = 'toast'; }, 3000);
+    }
+
+    // Set today to input
+    function setTodayToInput() {
+      const g = new Date();
+      const j = jalaali.toJalaali(g);
+      document.getElementById("dateInput").value = makeKey(j.jy, j.jm, j.jd);
+    }
+    setTodayToInput();
+
+    // Initialize current month
+    (function initMonth() {
+      const g = new Date();
+      const j = jalaali.toJalaali(g);
+      currentJy = j.jy;
+      currentJm = j.jm;
+    })();
+
+    // Save to localStorage
+    function saveEvents() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+    }
+
+    // Add entry
+    const reviewOffsets = [1, 3, 6, 12, 24];
+    function addEntry() {
+      const dateStr = document.getElementById("dateInput").value.trim();
+      if (!dateStr) return showToast("لطفاً تاریخ را وارد کنید.", true);
+
+      // Validate date format
+      const dateRegex = /^\d{4}\/(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])$/;
+      if (!dateRegex.test(dateStr)) return showToast("فرمت تاریخ صحیح نیست. از YYYY/MM/DD استفاده کنید.", true);
+
+      const normDate = dateStr.replace(/-/g, '/');
+      const parts = normDate.split('/');
+      const jy = Number(parts[0]), jm = Number(parts[1]), jd = Number(parts[2]);
+
+      // Validate Jalaali date
+      try {
+        const maxDays = jalaali.jalaaliMonthLength(jy, jm);
+        if (jd < 1 || jd > maxDays) return showToast(`روز ${jd} برای ماه ${monthName(jm)} معتبر نیست.`, true);
+      } catch (e) {
+        return showToast("خطا در پردازش تاریخ. لطفاً تاریخ معتبر وارد کنید.", true);
+      }
+
+      const lessons = document.getElementById("lessonsInput").value.split("\n").map(s => s.trim()).filter(Boolean);
+      const tasks = document.getElementById("tasksInput").value.split("\n").map(s => s.trim()).filter(Boolean);
+      const deadlineDays = Number(document.getElementById("taskDeadline").value) || 0;
+
+      if (deadlineDays > 30) return showToast("مهلت نمی‌تواند بیشتر از ۳۰ روز باشد.", true);
+      if (!lessons.length && !tasks.length) return showToast("لطفاً حداقل یک درس یا تکلیف وارد کنید.", true);
+
+      const key = makeKey(jy, jm, jd);
+      if (!events[key]) events[key] = { lessons: [], reviews: [], tasks: [], taskDeadlines: {} };
+
+      // Add lessons (prevent duplicates)
+      lessons.forEach(ls => {
+        if (!events[key].lessons.includes(ls)) {
+          events[key].lessons.push(ls);
+          const g = jalaali.toGregorian(jy, jm, jd);
+          const base = new Date(g.gy, g.gm - 1, g.gd);
+          reviewOffsets.forEach(offset => {
+            const d = new Date(base);
+            d.setDate(d.getDate() + offset);
+            const j = jalaali.toJalaali(d);
+            const k = makeKey(j.jy, j.jm, j.jd);
+            if (!events[k]) events[k] = { lessons: [], reviews: [], tasks: [], taskDeadlines: {} };
+            if (!events[k].reviews.includes(ls)) events[k].reviews.push(ls);
+          });
+        }
+      });
+
+      // Add tasks with deadline
+      const deadlineKey = makeKey(jy, jm, jd + deadlineDays);
+      tasks.forEach(ts => {
+        if (!events[key].tasks.includes(ts)) {
+          for (let offset = 0; offset <= deadlineDays; offset++) {
+            const g = jalaali.toGregorian(jy, jm, jd);
+            const d = new Date(g.gy, g.gm - 1, g.gd);
+            d.setDate(d.getDate() + offset);
+            const j = jalaali.toJalaali(d);
+            const k = makeKey(j.jy, j.jm, j.jd);
+            if (!events[k]) events[k] = { lessons: [], reviews: [], tasks: [], taskDeadlines: {} };
+            if (!events[k].tasks.includes(ts)) {
+              events[k].tasks.push(ts);
+              events[k].taskDeadlines[ts] = deadlineKey; // Store deadline
+            }
+          }
+        }
+      });
+
+      saveEvents();
+      document.getElementById("lessonsInput").value = "";
+      document.getElementById("tasksInput").value = "";
+      document.getElementById("taskDeadline").value = "";
+      renderCalendar(currentJy, currentJm);
+      showToast("داده‌ها با موفقیت ثبت شدند.");
+    }
+
+    // Calendar rendering
+    function monthName(m) {
+      const names = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
+      return names[m - 1] || '';
+    }
+    function monthLength(jy, jm) {
+      return jalaali.jalaaliMonthLength(jy, jm);
+    }
+
+    function renderCalendar(jy, jm) {
+      const title = `${monthName(jm)} ${jy}`;
+      document.getElementById("monthTitle").textContent = title;
+
+      const g1 = jalaali.toGregorian(jy, jm, 1);
+      const firstDate = new Date(g1.gy, g1.gm - 1, g1.gd);
+      let startWeekday = (firstDate.getDay() + 1) % 7; // Adjust for Saturday-based week
+
+      const len = monthLength(jy, jm);
+      let html = '<table class="calendar"><thead><tr><th>ش</th><th>ی</th><th>د</th><th>س</th><th>چ</th><th>پ</th><th>ج</th></tr></thead><tbody>';
+      let day = 0;
+      html += '<tr>';
+      for (let i = 0; i < startWeekday; i++) html += '<td></td>';
+      for (let i = startWeekday; i < 7; i++) {
+        day++;
+        html += renderDayCell(jy, jm, day);
+      }
+      html += '</tr>';
+      while (day < len) {
+        html += '<tr>';
+        for (let i = 0; i < 7; i++) {
+          if (day < len) {
+            day++;
+            html += renderDayCell(jy, jm, day);
+          } else html += '<td></td>';
+        }
+        html += '</tr>';
+      }
+      html += '</tbody></table>';
+      document.getElementById("calendar").innerHTML = html;
+
+      document.querySelectorAll('td[data-date]').forEach(td => {
+        td.addEventListener('click', () => openModal(td.getAttribute('data-date')));
+      });
+    }
+
+    function renderDayCell(jy, jm, day) {
+      const key = makeKey(jy, jm, day);
+      const ev = events[key] || { lessons: [], reviews: [], tasks: [], taskDeadlines: {} };
+      const classes = [];
+      if (ev.lessons.length) classes.push('has-new');
+      if (ev.reviews.length) classes.push('has-review');
+      if (ev.tasks.length) classes.push('has-task');
+
+      const today = jalaali.toJalaali(new Date());
+      const isToday = (today.jy === jy && today.jm === jm && today.jd === day);
+
+      const items = [];
+      ev.lessons.forEach(l => items.push({ type: 'lesson', text: l }));
+      ev.reviews.forEach(r => items.push({ type: 'review', text: r }));
+      ev.tasks.forEach(t => items.push({ type: 'task', text: t }));
+      const visible = items.slice(0, 4);
+      let content = `<div class="day-num">${day}</div><div class="cell-content">`;
+      visible.forEach(it => {
+        const ico = it.type === 'lesson' ? '📚' : (it.type === 'review' ? '🔄' : '📝');
+        content += `<div class="evt"><div class="ico">${ico}</div><small>${escapeHtml(it.text)}</small></div>`;
+      });
+      if (items.length > 4) content += `<div style="font-size:11px; color:#666; text-align:left;">+${items.length - 4} بیشتر</div>`;
+      content += `</div>`;
+
+      return `<td data-date="${key}" class="${classes.join(' ')} ${isToday ? 'today' : ''}">${content}</td>`;
+    }
+
+    // Modal
+    const modalBack = document.getElementById('modalBack');
+    const modalContent = document.getElementById('modalContent');
+    const modalDateEl = document.getElementById('modalDate');
+    function openModal(key) {
+      const ev = events[key] || { lessons: [], reviews: [], tasks: [], taskDeadlines: {} };
+      modalDateEl.textContent = `جزئیات ${key}`;
+      modalContent.innerHTML = '';
+
+      function makeList(arr, type) {
+        if (!arr || arr.length === 0) return '';
+        const mapIco = { lesson: '📚', review: '🔄', task: '📝' };
+        const out = arr.map((text, idx) => {
+          let extra = type === 'task' && ev.taskDeadlines[text] ? `<small style="color:#666"> (مهلت تا: ${ev.taskDeadlines[text]})</small>` : '';
+          return `<div class="list-item" data-type="${type}" data-idx="${idx}">
+            <div class="ico">${mapIco[type]}</div>
+            <div class="text">${escapeHtml(text)}${extra}</div>
+            <div><button class="delBtn" aria-label="حذف این مورد">حذف</button></div>
+          </div>`;
+        }).join('');
+        return out;
+      }
+
+      let html = '';
+      if (ev.lessons.length) html += `<h4 style="margin-top:8px">درس‌های جدید</h4>` + makeList(ev.lessons, 'lesson');
+      if (ev.reviews.length) html += `<h4 style="margin-top:8px">مرورها</h4>` + makeList(ev.reviews, 'review');
+      if (ev.tasks.length) html += `<h4 style="margin-top:8px">تکالیف</h4>` + makeList(ev.tasks, 'task');
+
+      if (!html) html = '<div style="padding:12px;color:#555">برای این روز هیچ موردی ثبت نشده.</div>';
+
+      modalContent.innerHTML = html;
+      modalBack.style.display = 'flex';
+      modalContent.querySelector('button').focus(); // Focus trap
+
+      modalContent.querySelectorAll('.delBtn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const item = e.target.closest('.list-item');
+          const t = item.getAttribute('data-type');
+          const idx = Number(item.getAttribute('data-idx'));
+          if (confirm('آیا از حذف مطمئنی؟')) {
+            if (events[key] && events[key][t + 's']) {
+              const plural = t === 'lesson' ? 'lessons' : (t === 'review' ? 'reviews' : 'tasks');
+              events[key][plural].splice(idx, 1);
+              if (t === 'task') delete events[key].taskDeadlines[events[key].tasks[idx]];
+              if (events[key].lessons.length === 0 && events[key].reviews.length === 0 && events[key].tasks.length === 0) {
+                delete events[key];
+              }
+              saveEvents();
+              renderCalendar(currentJy, currentJm);
+              openModal(key);
+              showToast("مورد با موفقیت حذف شد.");
+            }
+          }
+        });
+      });
+    }
+
+    document.getElementById('closeModal').addEventListener('click', () => modalBack.style.display = 'none');
+    modalBack.addEventListener('click', (e) => { if (e.target === modalBack) modalBack.style.display = 'none'; });
+
+    // Month navigation
+    document.getElementById('prevMonth').addEventListener('click', () => {
+      currentJm--;
+      if (currentJm < 1) { currentJm = 12; currentJy--; }
+      renderCalendar(currentJy, currentJm);
+    });
+    document.getElementById('nextMonth').addEventListener('click', () => {
+      currentJm++;
+      if (currentJm > 12) { currentJm = 1; currentJy++; }
+      renderCalendar(currentJy, currentJm);
+    });
+    document.getElementById('goToday').addEventListener('click', () => {
+      const g = new Date();
+      const j = jalaali.toJalaali(g);
+      currentJy = j.jy;
+      currentJm = j.jm;
+      renderCalendar(currentJy, currentJm);
+    });
+
+    // Actions
+    document.getElementById('saveBtn').addEventListener('click', addEntry);
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      if (confirm('آیا می‌خواهی همهٔ داده‌ها پاک شود؟ این عمل قابل بازگشت نیست.')) {
+        events = {};
+        saveEvents();
+        renderCalendar(currentJy, currentJm);
+        showToast("همه داده‌ها پاک شدند.");
+      }
+    });
+
+    // Disable save button if inputs are invalid
+    function updateSaveButtonState() {
+      const dateStr = document.getElementById("dateInput").value.trim();
+      const lessons = document.getElementById("lessonsInput").value.trim();
+      const tasks = document.getElementById("tasksInput").value.trim();
+      const saveBtn = document.getElementById("saveBtn");
+      saveBtn.disabled = !dateStr || (!lessons && !tasks);
+    }
+
+    document.getElementById("dateInput").addEventListener('input', updateSaveButtonState);
+    document.getElementById("lessonsInput").addEventListener('input', updateSaveButtonState);
+    document.getElementById("tasksInput").addEventListener('input', updateSaveButtonState);
+
+    // Initial render
+    renderCalendar(currentJy, currentJm);
+    updateSaveButtonState();
+  </script>
+</body>
+</html>
